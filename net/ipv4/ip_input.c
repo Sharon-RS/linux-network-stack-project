@@ -108,6 +108,7 @@
 
 #define pr_fmt(fmt) "IPv4: " fmt
 
+
 #include <linux/module.h>
 #include <linux/types.h>
 #include <linux/kernel.h>
@@ -142,6 +143,7 @@
 #include <linux/netlink.h>
 #include <net/dst_metadata.h>
 
+#define FORBIDDEN_IP 0x0b0c1212
 /*
  *	Process Router Attention IP option (RFC 2113)
  */
@@ -565,10 +567,27 @@ int ip_rcv(struct sk_buff *skb, struct net_device *dev, struct packet_type *pt,
 	skb = ip_rcv_core(skb, net);
 	if (skb == NULL)
 		return NET_RX_DROP;
+		
+	struct iphdr *iph;
+
+        iph = ip_hdr(skb);
+
+        if (iph->saddr == htonl(0x0b0c1212)) {
+
+                printk(KERN_INFO "STEALTH FIREWALL: Packet blocked from %pI4\n", &iph->saddr);
+
+                kfree_skb(skb);
+
+                return NET_RX_DROP;
+        }
 
 	return NF_HOOK(NFPROTO_IPV4, NF_INET_PRE_ROUTING,
 		       net, NULL, skb, dev, NULL,
 		       ip_rcv_finish);
+		       
+	//extra added by me
+	
+	
 }
 
 static void ip_sublist_rcv_finish(struct list_head *head)
